@@ -12,11 +12,9 @@ import { FileText, Plus, Trash2, GripVertical, ScrollText } from 'lucide-react'
 const CL_KEY = 'contract_clauses_v1'
 
 const DEFAULT_CLAUSES = [
-  'Ürün teslim sonrası iade edilemez.',
-  'Kiralama süresi aşılırsa ek ücret uygulanır.',
-  'Ürüne verilen hasar müşteriye aittir.',
-  'Teslim tarihi değişikliği en az 3 gün önceden bildirilmelidir.',
   'Hizmet Bedeli iadesi yapılmamaktadır.',
+  'Kiralama süresi aşılırsa gün başına %20 oranında ürünün Kira bedelinin toplamı üzerinden hesaplanmaktadır.',
+  'Ürüne verilen zarar müşteriye aittir (küçük onarılabilecek maddi anlamda çok büyük zararlar olmaması şartı ile). Maddi anlamda büyük zararlar olması halinde müşteri zararı o günün fiyat çalışması ile karşılamaktadır.',
   'Sözleşmenin hiç veya gereği gibi ifa edilememesi, 3.kişilerle akit yapılmak istenmesi veya alımdan/kiralamadan vazgeçilmek istenmesi durumunda; alıcı sözleşmede adı geçen şirkete ürünün toplam tutarının tamamına karşılık gelen meblağı cayma bedeli olarak ödemeyi kabul ve taahhüt eder.',
 ]
 
@@ -31,17 +29,17 @@ export function loadClauses() {
   }
 }
 
-export function saveClauses(list, skipDb = false) {
+export function saveClauses(list, skipDb = false, timestamp = Date.now()) {
   localStorage.setItem(CL_KEY, JSON.stringify(list))
+  localStorage.setItem(CL_KEY + '_ts', timestamp.toString())
   window.dispatchEvent(new CustomEvent('clausesUpdated'))
   
   if (!skipDb) {
-    localStorage.setItem(CL_KEY + '_ts', Date.now().toString())
     // Backend'e senkronize et
     fetch('https://davetiye-crm.onrender.com/api/db', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ clauses: list })
+      body: JSON.stringify({ clauses: list, clausesUpdatedAt: timestamp })
     }).catch(() => {})
   }
 }
@@ -55,6 +53,16 @@ function AdminEditor() {
   const [dragging, setDragging] = useState(null)
   const [dragOver, setDragOver] = useState(null)
   const inputRef = useRef(null)
+
+  useEffect(() => {
+    const refresh = () => setClauses(loadClauses())
+    window.addEventListener('clausesUpdated', refresh)
+    window.addEventListener('storage', refresh)
+    return () => {
+      window.removeEventListener('clausesUpdated', refresh)
+      window.removeEventListener('storage', refresh)
+    }
+  }, [])
 
   const add = () => {
     const trimmed = input.trim()

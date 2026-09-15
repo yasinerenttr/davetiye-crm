@@ -227,7 +227,7 @@ function App() {
               await fetch('https://davetiye-crm.onrender.com/api/db', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ customers: localCustomers, settings: localSettings, clauses: localClauses, messages: localMessages })
+                body: JSON.stringify({ customers: localCustomers, settings: localSettings, clauses: localClauses, clausesUpdatedAt: parseInt(localStorage.getItem('contract_clauses_v1_ts') || Date.now().toString(), 10), messages: localMessages })
               }).catch(() => {})
            }
         } else {
@@ -277,13 +277,26 @@ function App() {
 
            // --- CLAUSES ---
            if (db.clauses) {
-             const lastEdit = parseInt(localStorage.getItem('contract_clauses_v1_ts') || '0', 10)
-             const recentlyEdited = Date.now() - lastEdit < 10000 // 10 saniye bekle
-             if (!recentlyEdited && db.clauses.length > 0 && JSON.stringify(db.clauses) !== JSON.stringify(localClauses)) {
-               saveClauses(db.clauses, true)
+             const localTs = parseInt(localStorage.getItem('contract_clauses_v1_ts') || '0', 10)
+             const dbTs = db.clausesUpdatedAt || 0
+             
+             if (dbTs > localTs && JSON.stringify(db.clauses) !== JSON.stringify(localClauses)) {
+               // Backend'deki daha yeni, yereli güncelle
+               saveClauses(db.clauses, true, dbTs)
+             } else if (localTs > dbTs && localClauses.length > 0 && isAdmin) {
+               // Yereldeki daha yeni, backend'e gönder
+               fetch('https://davetiye-crm.onrender.com/api/db', {
+                 method: 'POST',
+                 headers: { 'Content-Type': 'application/json' },
+                 body: JSON.stringify({ clauses: localClauses, clausesUpdatedAt: localTs })
+               }).catch(() => {})
+             } else if (!dbTs && !localTs && JSON.stringify(db.clauses) !== JSON.stringify(localClauses)) {
+               // Zaman damgası yoksa sunucudakini baz al
+               saveClauses(db.clauses, true, Date.now())
              }
            } else if (isAdmin && localClauses.length > 0) {
-             fetch('https://davetiye-crm.onrender.com/api/db', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clauses: localClauses }) }).catch(() => {})
+             const localTs = parseInt(localStorage.getItem('contract_clauses_v1_ts') || Date.now().toString(), 10)
+             fetch('https://davetiye-crm.onrender.com/api/db', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clauses: localClauses, clausesUpdatedAt: localTs }) }).catch(() => {})
            }
 
            // --- MESSAGES MERGE ---
