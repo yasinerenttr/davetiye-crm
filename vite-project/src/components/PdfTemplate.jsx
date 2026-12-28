@@ -1,5 +1,5 @@
 import React, { forwardRef } from 'react'
-import { formatDateTR } from '../utils/formatters'
+import { formatDateTR, parseTurkishNumber } from '../utils/formatters'
 import { LOGO_BASE64 } from '../logoBase64'
 import { loadClauses } from './ContractClauses'
 
@@ -16,9 +16,9 @@ export const PdfTemplate = forwardRef(({ customer, settings, fields }, ref) => {
     return val
   }
 
-  const product = parseFloat(customer.values?.product_price) || 0
-  const deposit = parseFloat(customer.values?.deposit) || 0
-  const extra = parseFloat(customer.values?.extra_fee) || 0
+  const product = parseTurkishNumber(customer.values?.product_price)
+  const deposit = parseTurkishNumber(customer.values?.deposit)
+  const extra = parseTurkishNumber(customer.values?.extra_fee)
   const total = product
   
   const fmtNum = (n) => (n||0).toLocaleString('tr-TR')

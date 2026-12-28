@@ -15,7 +15,7 @@ import ContractClauses, { loadClauses, saveClauses } from './components/Contract
 import { clearSession, loadCompanySettings, loadCustomers, loadSession, saveCompanySettings, saveCustomers, saveSession, loadMessages, saveMessages } from './utils/storage'
 import { exportContractPdfBlob, exportExcel, exportPdf, generatePdfFromHtml, exportDailyReportPdf } from './utils/exporters'
 import { fetchSocialLinks, updateSocialLinks, getSupabaseClient } from './utils/supabase'
-import { normalizeNumericInput } from './utils/formatters'
+import { normalizeNumericInput, parseTurkishNumber } from './utils/formatters'
 import { localizeField } from './utils/i18nFields'
 import { PdfTemplate } from './components/PdfTemplate'
 import { LOGO_BASE64 } from './logoBase64'
@@ -471,7 +471,7 @@ function App() {
     try { return new Date(d + 'T00:00:00').toLocaleDateString('tr-TR', { day:'2-digit', month:'2-digit', year:'numeric' }) }
     catch { return d }
   }
-  const fmtNum = (n) => (parseFloat(n)||0).toLocaleString('tr-TR')
+  const fmtNum = (n) => parseTurkishNumber(n).toLocaleString('tr-TR')
 
   const buildWAMsg = (customerName = '') => {
     return `Merhaba ${customerName || 'Müşterimiz'},\nTeklif dosyanız hazırlanmıştır.\nPDF ekte yer almaktadır.`
@@ -789,13 +789,13 @@ function App() {
                       <div className="price-section-title"><span>💰</span> Fiyatlandırma</div>
                       <div className="field-editor-grid">
                         <label>Ürün Fiyatı (TL)
-                          <input value={selectedCustomer.values?.product_price||''} onChange={e => patchVal(selectedCustomer.id,'product_price', normalizeNumericInput(e.target.value))} placeholder="0"/>
+                          <input inputMode="decimal" value={selectedCustomer.values?.product_price||''} onChange={e => patchVal(selectedCustomer.id,'product_price', normalizeNumericInput(e.target.value))} placeholder="0"/>
                         </label>
                         <label>Hizmet Bedeli (TL)
-                          <input value={selectedCustomer.values?.deposit||''} onChange={e => patchVal(selectedCustomer.id,'deposit', normalizeNumericInput(e.target.value))} placeholder="0"/>
+                          <input inputMode="decimal" value={selectedCustomer.values?.deposit||''} onChange={e => patchVal(selectedCustomer.id,'deposit', normalizeNumericInput(e.target.value))} placeholder="0"/>
                         </label>
                         <label>Ekstra Ücret (TL)
-                          <input value={selectedCustomer.values?.extra_fee||''} onChange={e => patchVal(selectedCustomer.id,'extra_fee', normalizeNumericInput(e.target.value))} placeholder="0"/>
+                          <input inputMode="decimal" value={selectedCustomer.values?.extra_fee||''} onChange={e => patchVal(selectedCustomer.id,'extra_fee', normalizeNumericInput(e.target.value))} placeholder="0"/>
                         </label>
                         <label>İşlem Tipi
                           <select value={selectedCustomer.values?.service_type||''} onChange={e => patchVal(selectedCustomer.id,'service_type',e.target.value)}>
@@ -992,9 +992,9 @@ function App() {
           const completedCustomers = visibleCustomers.filter(c => ['Tamamlandi', 'Onaylandi', 'Gonderildi'].includes(c.status) && !c.hiddenInFinance)
           const getTotals = (list) => list.reduce((acc, c) => {
             const v = c.values || {}
-            const p = parseFloat(v.product_price) || 0
-            const d = parseFloat(v.deposit) || 0
-            const e = parseFloat(v.extra_fee) || 0
+            const p = parseTurkishNumber(v.product_price)
+            const d = parseTurkishNumber(v.deposit)
+            const e = parseTurkishNumber(v.extra_fee)
             return {
               ciro: acc.ciro + p,
               kapora: acc.kapora + d,
@@ -1134,9 +1134,9 @@ function App() {
                       <tbody>
                         {[...filteredList].sort((a,b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt)).map(c => {
                           const v = c.values || {}
-                          const p = parseFloat(v.product_price) || 0
-                          const d = parseFloat(v.deposit) || 0
-                          const e = parseFloat(v.extra_fee) || 0
+                          const p = parseTurkishNumber(v.product_price)
+                          const d = parseTurkishNumber(v.deposit)
+                          const e = parseTurkishNumber(v.extra_fee)
                           return (
                             <tr key={c.id} style={{ borderBottom: '1px solid var(--border-soft)' }}>
                               <td style={{ padding: '12px 20px' }}><strong>{v.full_name}</strong><br/><span style={{ color:'var(--text-muted)', fontSize:'.75rem' }}>{v.phone}</span></td>

@@ -1,7 +1,7 @@
 import { jsPDF } from 'jspdf'
 import * as XLSX from 'xlsx'
 import html2canvas from 'html2canvas'
-import { formatDateTR } from './formatters'
+import { formatDateTR, parseTurkishNumber } from './formatters'
 
 const printableValue = (field, value) => {
   if (!value) return '-'
@@ -121,13 +121,13 @@ const buildContractDoc = (customer, fields, companyName = 'SZ HAUTE COUTURE') =>
     ['Hizmet Bedeli', customer.values?.deposit || '0'],
     ['Ekstra Ucret', customer.values?.extra_fee || '0'],
   ]
-  const total = priceData.reduce((sum, [, v]) => sum + (parseFloat(v) || 0), 0)
+  const total = priceData.reduce((sum, [, v]) => sum + parseTurkishNumber(v), 0)
 
   priceData.forEach(([label, val]) => {
     doc.setTextColor(160, 152, 128)
     doc.text(`${label}:`, 20, y)
     doc.setTextColor(240, 236, 228)
-    doc.text(`${val} TL`, 100, y)
+    doc.text(`${parseTurkishNumber(val).toLocaleString('tr-TR')} TL`, 100, y)
     y += 7
   })
 
@@ -277,7 +277,7 @@ export const exportDailyReportPdf = (customers = [], fields = [], companyName = 
   // Calculate totals
   const totalRev = listToReport.reduce((acc, c) => {
     const v = c.values || {}
-    return acc + (parseFloat(v.product_price) || 0) + (parseFloat(v.deposit) || 0) + (parseFloat(v.extra_fee) || 0)
+    return acc + parseTurkishNumber(v.product_price) + parseTurkishNumber(v.deposit) + parseTurkishNumber(v.extra_fee)
   }, 0)
 
   const pendingCount = listToReport.filter(c => c.status === 'Bekliyor').length
@@ -363,9 +363,9 @@ export const exportDailyReportPdf = (customers = [], fields = [], companyName = 
       }
 
       const v = c.values || {}
-      const p = parseFloat(v.product_price) || 0
-      const d = parseFloat(v.deposit) || 0
-      const e = parseFloat(v.extra_fee) || 0
+      const p = parseTurkishNumber(v.product_price)
+      const d = parseTurkishNumber(v.deposit)
+      const e = parseTurkishNumber(v.extra_fee)
       const itemTotal = p + d + e
 
       if (index % 2 === 1) {
