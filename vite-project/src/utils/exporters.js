@@ -121,7 +121,7 @@ const buildContractDoc = (customer, fields, companyName = 'SZ HAUTE COUTURE') =>
     ['Hizmet Bedeli', customer.values?.deposit || '0'],
     ['Ekstra Ucret', customer.values?.extra_fee || '0'],
   ]
-  const total = priceData.reduce((sum, [, v]) => sum + parseTurkishNumber(v), 0)
+  const total = parseTurkishNumber(customer.values?.product_price)
 
   priceData.forEach(([label, val]) => {
     doc.setTextColor(160, 152, 128)
@@ -277,7 +277,7 @@ export const exportDailyReportPdf = (customers = [], fields = [], companyName = 
   // Calculate totals
   const totalRev = listToReport.reduce((acc, c) => {
     const v = c.values || {}
-    return acc + parseTurkishNumber(v.product_price) + parseTurkishNumber(v.deposit) + parseTurkishNumber(v.extra_fee)
+    return acc + parseTurkishNumber(v.product_price)
   }, 0)
 
   const pendingCount = listToReport.filter(c => c.status === 'Bekliyor').length
@@ -363,10 +363,7 @@ export const exportDailyReportPdf = (customers = [], fields = [], companyName = 
       }
 
       const v = c.values || {}
-      const p = parseTurkishNumber(v.product_price)
-      const d = parseTurkishNumber(v.deposit)
-      const e = parseTurkishNumber(v.extra_fee)
-      const itemTotal = p + d + e
+      const itemTotal = parseTurkishNumber(v.product_price)
 
       if (index % 2 === 1) {
         doc.setFillColor(248, 250, 252)
